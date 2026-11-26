@@ -117,10 +117,8 @@ function Login({ onOk }: { onOk: () => void }) {
   );
 }
 
-function Detail({ app, onClose, onAction, onOpenApp }: { app: AppView; onClose: () => void; onAction: () => Promise<void>; onOpenApp: (app: AppView) => void }) {
+function Detail({ app, onClose, onAction: _onAction, onOpenApp }: { app: AppView; onClose: () => void; onAction: () => Promise<void>; onOpenApp: (app: AppView) => void }) {
   const [logs, setLogs] = useState<LogEvent[]>([]);
-  const [busy, setBusy] = useState("");
-  const [err, setErr] = useState("");
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -141,13 +139,6 @@ function Detail({ app, onClose, onAction, onOpenApp }: { app: AppView; onClose: 
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ block: "end" }); }, [logs.length]);
 
-  const act = async (name: string, fn: () => Promise<any>) => {
-    setBusy(name); setErr("");
-    try { await fn(); await onAction(); }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(""); }
-  };
-
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm p-4 flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="w-full max-w-2xl max-h-[92vh] overflow-hidden rounded-3xl bg-[#121826] border border-white/10 shadow-2xl" onClick={(e) => e.stopPropagation()}>
@@ -167,34 +158,9 @@ function Detail({ app, onClose, onAction, onOpenApp }: { app: AppView; onClose: 
 
         <div className="p-5 space-y-4 overflow-y-auto max-h-[calc(92vh-88px)]">
           <div className="flex flex-wrap gap-2">
-            <button disabled={!!busy} onClick={() => act("start", () => api(`/api/apps/${app.id}/start`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50">Iniciar</button>
-            <button disabled={!!busy} onClick={() => act("stop", () => api(`/api/apps/${app.id}/stop`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 disabled:opacity-50">Parar</button>
-            <button disabled={!!busy} onClick={() => act("restart", () => api(`/api/apps/${app.id}/restart`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 disabled:opacity-50">Reiniciar</button>
             <button onClick={() => onOpenApp(app)} className="px-4 py-2 rounded-xl bg-violet-500/20 text-violet-300 hover:bg-violet-500/30">Abrir aqui</button>
-            <button
-              onClick={() => {
-                const url = app.url;
-                const isAndroid = /Android/i.test(navigator.userAgent);
-                if (isAndroid) {
-                  try {
-                    const u = new URL(url);
-                    const intent = `intent://${u.host}${u.pathname}${u.search}${u.hash}#Intent;scheme=${u.protocol.replace(":", "")};action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(url)};end`;
-                    const a = document.createElement("a");
-                    a.href = intent;
-                    a.style.display = "none";
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    return;
-                  } catch {}
-                }
-                window.open(url, "_blank", "noopener,noreferrer");
-              }}
-              className="px-4 py-2 rounded-xl bg-blue-500/20 text-blue-300 hover:bg-blue-500/30"
-            >Abrir fora</button>
           </div>
 
-          {err && <div className="text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{err}</div>}
           {app.runtime.lastError && <div className="text-sm text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">Último erro: {app.runtime.lastError}</div>}
 
           <div className="grid grid-cols-2 gap-2 text-xs text-zinc-400">
