@@ -1,0 +1,24 @@
+{
+  "name": "homehub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mini OS PWA para acessar e controlar apps locais pelo celular",
+  "workspaces": [
+    "app",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -n server,app -c blue,magenta \"npm -w server run dev\" \"npm -w app run dev\"",
+    "build": "npm -w app run build && npm -w server run build",
+    "start": "npm -w server run start",
+    "test": "npm -w server run test && npm -w app run test",
+    "check": "npm test && npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

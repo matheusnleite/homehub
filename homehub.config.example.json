@@ -1,0 +1,17 @@
+{
+  "host": "0.0.0.0",
+  "port": 8788,
+  "dataDir": "~/.homehub",
+  "apps": [
+    {
+      "id": "dita",
+      "name": "Dita",
+      "cwd": "C:/Users/Matheus/Documents/Projetos/dita",
+      "startCommand": "npm start",
+      "url": "http://100.x.y.z:8787",
+      "port": 8787,
+      "icon": "🎙️",
+      "autostart": false
+    }
+  ]
+}
