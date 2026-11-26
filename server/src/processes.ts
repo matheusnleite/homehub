@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -63,6 +63,22 @@ export async function probePort(port?: number, host = "127.0.0.1", timeoutMs = 8
   });
 }
 
+function pidsListeningOnPort(port: number): number[] {
+  try {
+    if (process.platform === "win32") {
+      const out = execFileSync("powershell.exe", [
+        "-NoProfile", "-Command",
+        `(Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique) -join ','`,
+      ], { encoding: "utf8", windowsHide: true });
+      return out.split(",").map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0 && n !== process.pid);
+    }
+    const out = execFileSync("sh", ["-lc", `lsof -ti tcp:${port} -sTCP:LISTEN`], { encoding: "utf8" });
+    return out.split(/\s+/).map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0 && n !== process.pid);
+  } catch {
+    return [];
+  }
+}
+
 function getApp(id: string): AppConfig {
   const app = config.apps.find((a) => a.id === id);
   if (!app) throw new Error(`app não encontrada: ${id}`);
@@ -81,7 +97,11 @@ export async function startApp(id: string): Promise<AppView> {
   if (existing?.child && existing.pid && isPidAlive(existing.pid)) return await getAppView(id);
   if (existing?.pid && isPidAlive(existing.pid)) return await getAppView(id);
 
-  const portOpen = await probePort(app.port);
+  let portOpen = await probePort(app.port);
+  if (portOpen) {
+    await new Promise((r) => setTimeout(r, 1200));
+    portOpen = await probePort(app.port);
+  }
   if (portOpen) {
     throw new Error(`porta ${app.port} já está em uso; app parece rodando fora do HomeHub`);
   }
@@ -135,23 +155,32 @@ async function killPid(pid: number): Promise<void> {
 }
 
 export async function stopApp(id: string): Promise<AppView> {
-  getApp(id);
+  const app = getApp(id);
   const log = getLog(id);
   const m = managed.get(id);
   const pid = m?.pid ?? readPid(id)?.pid;
-  if (!pid || !isPidAlive(pid)) {
-    managed.delete(id);
-    removePid(id);
+  if (pid && isPidAlive(pid)) {
+    log.append(`[homehub] parando pid=${pid}`);
+    await killPid(pid);
+    await new Promise((r) => setTimeout(r, 500));
+    if (!isPidAlive(pid)) {
+      managed.delete(id);
+      removePid(id);
+    }
     return await getAppView(id);
   }
-  log.append(`[homehub] parando pid=${pid}`);
-  await killPid(pid);
-  // give it a moment to exit
-  await new Promise((r) => setTimeout(r, 500));
-  if (!isPidAlive(pid)) {
-    managed.delete(id);
-    removePid(id);
+
+  if (app.port && await probePort(app.port)) {
+    const pids = pidsListeningOnPort(app.port);
+    if (pids.length > 0) {
+      log.append(`[homehub] parando processo externo na porta ${app.port}: pids=${pids.join(",")}`);
+      for (const p of pids) await killPid(p);
+      await new Promise((r) => setTimeout(r, 800));
+    }
   }
+
+  managed.delete(id);
+  removePid(id);
   return await getAppView(id);
 }
 
