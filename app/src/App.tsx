@@ -120,8 +120,10 @@ function Login({ onOk }: { onOk: () => void }) {
   );
 }
 
-function Detail({ app, onClose, onAction: _onAction, onOpenApp }: { app: AppView; onClose: () => void; onAction: () => Promise<void>; onOpenApp: (app: AppView) => void }) {
+function Detail({ app, onClose, onAction, onOpenApp }: { app: AppView; onClose: () => void; onAction: () => Promise<void>; onOpenApp: (app: AppView) => void }) {
   const [logs, setLogs] = useState<LogEvent[]>([]);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -142,6 +144,13 @@ function Detail({ app, onClose, onAction: _onAction, onOpenApp }: { app: AppView
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ block: "end" }); }, [logs.length]);
 
+  const act = async (name: string, fn: () => Promise<any>) => {
+    setBusy(name); setErr("");
+    try { await fn(); await onAction(); }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(""); }
+  };
+
   return (
     <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md p-4 flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="w-full max-w-2xl max-h-[92vh] overflow-hidden rounded-[30px] bg-[var(--surface)] border border-[var(--line)] shadow-[0_30px_120px_rgba(0,0,0,0.55)]" onClick={(e) => e.stopPropagation()}>
@@ -161,9 +170,13 @@ function Detail({ app, onClose, onAction: _onAction, onOpenApp }: { app: AppView
 
         <div className="p-5 space-y-4 overflow-y-auto max-h-[calc(92vh-88px)]">
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => onOpenApp(app)} className="px-5 py-3 rounded-2xl bg-[var(--signal)] text-[#0a0e14] font-semibold hover:brightness-105">Abrir aqui</button>
+            <button disabled={!!busy} onClick={() => act("start", () => api(`/api/apps/${app.id}/start`, { method: "POST" }))} className="px-4 py-2.5 rounded-2xl bg-emerald-400/12 text-emerald-300 border border-emerald-400/20 hover:bg-emerald-400/18 disabled:opacity-50">Iniciar</button>
+            <button disabled={!!busy} onClick={() => act("stop", () => api(`/api/apps/${app.id}/stop`, { method: "POST" }))} className="px-4 py-2.5 rounded-2xl bg-rose-400/12 text-rose-300 border border-rose-400/20 hover:bg-rose-400/18 disabled:opacity-50">Parar</button>
+            <button disabled={!!busy} onClick={() => act("restart", () => api(`/api/apps/${app.id}/restart`, { method: "POST" }))} className="px-4 py-2.5 rounded-2xl bg-amber-400/12 text-amber-200 border border-amber-400/20 hover:bg-amber-400/18 disabled:opacity-50">Reiniciar</button>
+            <button onClick={() => onOpenApp(app)} className="px-4 py-2.5 rounded-2xl bg-[var(--signal)] text-[#0a0e14] font-semibold hover:brightness-105">Abrir aqui</button>
           </div>
 
+          {err && <div className="text-sm text-[var(--danger)] bg-[rgba(255,123,114,0.08)] border border-[rgba(255,123,114,0.18)] rounded-2xl p-4">{err}</div>}
           {app.runtime.lastError && <div className="text-sm text-amber-200 bg-amber-400/10 border border-amber-400/20 rounded-2xl p-4">Último erro: {app.runtime.lastError}</div>}
 
           <div className="grid grid-cols-2 gap-3 text-xs text-[var(--muted)]">
