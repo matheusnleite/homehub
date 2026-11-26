@@ -239,10 +239,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen px-5 py-6 sm:px-8 sm:py-8 max-w-6xl mx-auto">
-      <header className="flex items-end justify-between gap-4 mb-10">
-        <div>
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-10">
+        <div className="min-w-0">
           <div className="text-[11px] tracking-[0.28em] uppercase text-[var(--muted)] mb-3">Launcher local</div>
-          <h1 className="text-[2.6rem] sm:text-[3.4rem] leading-[0.95] font-semibold tracking-[-0.05em]">HomeHub</h1>
+          <h1 className="text-[2.2rem] sm:text-[3.4rem] leading-[0.95] font-semibold tracking-[-0.05em]">HomeHub</h1>
           <p className="text-sm text-[var(--muted)] mt-3 max-w-md leading-6">Seus apps, um toque de distância.</p>
         </div>
         <div className="flex gap-2 shrink-0">
