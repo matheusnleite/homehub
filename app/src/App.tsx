@@ -170,7 +170,27 @@ function Detail({ app, onClose, onAction }: { app: AppView; onClose: () => void;
             <button disabled={!!busy} onClick={() => act("start", () => api(`/api/apps/${app.id}/start`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50">Iniciar</button>
             <button disabled={!!busy} onClick={() => act("stop", () => api(`/api/apps/${app.id}/stop`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 disabled:opacity-50">Parar</button>
             <button disabled={!!busy} onClick={() => act("restart", () => api(`/api/apps/${app.id}/restart`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 disabled:opacity-50">Reiniciar</button>
-            <button onClick={() => window.open(app.url, "_blank", "noopener,noreferrer")} className="px-4 py-2 rounded-xl bg-blue-500/20 text-blue-300 hover:bg-blue-500/30">Abrir app</button>
+            <button
+              onClick={() => {
+                const url = app.url;
+                const isAndroid = /Android/i.test(navigator.userAgent);
+                if (isAndroid) {
+                  try {
+                    const u = new URL(url);
+                    const intent = `intent://${u.host}${u.pathname}${u.search}${u.hash}#Intent;scheme=${u.protocol.replace(":", "")};action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+                    const a = document.createElement("a");
+                    a.href = intent;
+                    a.style.display = "none";
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    return;
+                  } catch {}
+                }
+                window.open(url, "_blank", "noopener,noreferrer");
+              }}
+              className="px-4 py-2 rounded-xl bg-blue-500/20 text-blue-300 hover:bg-blue-500/30"
+            >Abrir app</button>
           </div>
 
           {err && <div className="text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{err}</div>}
