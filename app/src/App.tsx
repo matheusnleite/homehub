@@ -117,11 +117,10 @@ function Login({ onOk }: { onOk: () => void }) {
   );
 }
 
-function Detail({ app, onClose, onAction }: { app: AppView; onClose: () => void; onAction: () => Promise<void> }) {
+function Detail({ app, onClose, onAction, onOpenApp }: { app: AppView; onClose: () => void; onAction: () => Promise<void>; onOpenApp: (app: AppView) => void }) {
   const [logs, setLogs] = useState<LogEvent[]>([]);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
-  const [embedded, setEmbedded] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -171,7 +170,7 @@ function Detail({ app, onClose, onAction }: { app: AppView; onClose: () => void;
             <button disabled={!!busy} onClick={() => act("start", () => api(`/api/apps/${app.id}/start`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50">Iniciar</button>
             <button disabled={!!busy} onClick={() => act("stop", () => api(`/api/apps/${app.id}/stop`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 disabled:opacity-50">Parar</button>
             <button disabled={!!busy} onClick={() => act("restart", () => api(`/api/apps/${app.id}/restart`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 disabled:opacity-50">Reiniciar</button>
-            <button onClick={() => setEmbedded((v) => !v)} className="px-4 py-2 rounded-xl bg-violet-500/20 text-violet-300 hover:bg-violet-500/30">{embedded ? "Fechar aqui" : "Abrir aqui"}</button>
+            <button onClick={() => onOpenApp(app)} className="px-4 py-2 rounded-xl bg-violet-500/20 text-violet-300 hover:bg-violet-500/30">Abrir aqui</button>
             <button
               onClick={() => {
                 const url = app.url;
@@ -204,18 +203,6 @@ function Detail({ app, onClose, onAction }: { app: AppView; onClose: () => void;
             <div className="bg-white/5 rounded-xl p-3 col-span-2"><div className="text-zinc-500">Comando</div><div className="font-mono break-all">{app.startCommand}</div></div>
           </div>
 
-          {embedded && (
-            <div>
-              <div className="text-sm text-zinc-300 mb-2">App</div>
-              <iframe
-                src={app.url}
-                title={app.name}
-                className="w-full h-[60vh] rounded-2xl border border-white/10 bg-black"
-                allow="clipboard-read; clipboard-write; microphone; camera; geolocation"
-              />
-            </div>
-          )}
-
           <div>
             <div className="text-sm text-zinc-300 mb-2">Logs</div>
             <div className="bg-black/30 border border-white/10 rounded-2xl p-3 h-72 overflow-auto font-mono text-xs leading-5">
@@ -235,6 +222,7 @@ export default function App() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [apps, setApps] = useState<AppView[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [fullscreen, setFullscreen] = useState<AppView | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -268,6 +256,14 @@ export default function App() {
   }, [authed, load]);
 
   const selectedApp = useMemo(() => apps.find((a) => a.id === selected) ?? null, [apps, selected]);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    history.pushState({ homehubFullscreen: fullscreen.id }, "");
+    const onPop = () => setFullscreen(null);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [fullscreen]);
 
   if (authed === null) return <div className="min-h-screen flex items-center justify-center text-zinc-400">Carregando...</div>;
   if (!authed) return <Login onOk={() => { setAuthed(true); }} />;
@@ -312,7 +308,23 @@ export default function App() {
         )}
       </div>
 
-      {selectedApp && <Detail app={selectedApp} onClose={() => setSelected(null)} onAction={load} />}
+      {selectedApp && <Detail app={selectedApp} onClose={() => setSelected(null)} onAction={load} onOpenApp={(a) => { setFullscreen(a); setSelected(null); }} />}
+
+      {fullscreen && (
+        <div className="fixed inset-0 z-[60] bg-[#0b0f14] flex flex-col">
+          <div className="flex items-center gap-3 px-4 py-3 bg-[#121826] border-b border-white/10">
+            <button onClick={() => { if ((history.state as any)?.homehubFullscreen) history.back(); else setFullscreen(null); }} className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-sm">← HomeHub</button>
+            <div className="font-medium truncate">{fullscreen.name}</div>
+            <div className="ml-auto text-xs text-zinc-500 truncate max-w-[40%]">{fullscreen.url}</div>
+          </div>
+          <iframe
+            src={fullscreen.url}
+            title={fullscreen.name}
+            className="flex-1 w-full bg-black"
+            allow="clipboard-read; clipboard-write; microphone; camera; geolocation; fullscreen"
+          />
+        </div>
+      )}
     </div>
   );
 }
