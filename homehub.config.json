@@ -9,7 +9,7 @@
       "startCommand": "npm start",
       "url": "https://pc.tailfcc1c3.ts.net/",
       "port": 8787,
-      "icon": "🎙️",
+      "icon": "/logos/dita.svg",
       "autostart": false
     }
   ]

@@ -2,15 +2,31 @@
 
 :root {
   color-scheme: dark;
-  background: #0b0f14;
-  color: #e6edf3;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bg: #0a0e14;
+  --bg-deep: #070a0f;
+  --surface: #121926;
+  --surface-2: #182233;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --text: #eef3f8;
+  --muted: #8b98a8;
+  --signal: #c6f36b;
+  --signal-soft: rgba(198, 243, 107, 0.14);
+  --danger: #ff7b72;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Sora", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+html, body, #root { min-height: 100%; }
 body {
   margin: 0;
-  min-height: 100vh;
-  background: radial-gradient(1200px 600px at 50% -10%, #182235 0%, #0b0f14 55%, #090c10 100%);
+  background:
+    radial-gradient(900px 420px at 15% -10%, rgba(198, 243, 107, 0.08), transparent 60%),
+    radial-gradient(700px 400px at 100% 0%, rgba(124, 196, 255, 0.08), transparent 55%),
+    linear-gradient(180deg, #0d131c 0%, var(--bg) 45%, var(--bg-deep) 100%);
 }
 
 * { box-sizing: border-box; }
+button { font: inherit; }
+::selection { background: rgba(198, 243, 107, 0.28); color: #0a0e14; }

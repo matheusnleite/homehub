@@ -10,7 +10,7 @@
       "startCommand": "npm start",
       "url": "http://100.x.y.z:8787",
       "port": 8787,
-      "icon": "🎙️",
+      "icon": "/logos/dita.svg",
       "autostart": false
     }
   ]
