@@ -121,6 +121,7 @@ function Detail({ app, onClose, onAction }: { app: AppView; onClose: () => void;
   const [logs, setLogs] = useState<LogEvent[]>([]);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  const [embedded, setEmbedded] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -170,6 +171,7 @@ function Detail({ app, onClose, onAction }: { app: AppView; onClose: () => void;
             <button disabled={!!busy} onClick={() => act("start", () => api(`/api/apps/${app.id}/start`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50">Iniciar</button>
             <button disabled={!!busy} onClick={() => act("stop", () => api(`/api/apps/${app.id}/stop`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 disabled:opacity-50">Parar</button>
             <button disabled={!!busy} onClick={() => act("restart", () => api(`/api/apps/${app.id}/restart`, { method: "POST" }))} className="px-4 py-2 rounded-xl bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 disabled:opacity-50">Reiniciar</button>
+            <button onClick={() => setEmbedded((v) => !v)} className="px-4 py-2 rounded-xl bg-violet-500/20 text-violet-300 hover:bg-violet-500/30">{embedded ? "Fechar aqui" : "Abrir aqui"}</button>
             <button
               onClick={() => {
                 const url = app.url;
@@ -190,7 +192,7 @@ function Detail({ app, onClose, onAction }: { app: AppView; onClose: () => void;
                 window.open(url, "_blank", "noopener,noreferrer");
               }}
               className="px-4 py-2 rounded-xl bg-blue-500/20 text-blue-300 hover:bg-blue-500/30"
-            >Abrir app</button>
+            >Abrir fora</button>
           </div>
 
           {err && <div className="text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{err}</div>}
@@ -201,6 +203,18 @@ function Detail({ app, onClose, onAction }: { app: AppView; onClose: () => void;
             <div className="bg-white/5 rounded-xl p-3"><div className="text-zinc-500">Porta</div><div>{app.port ?? "-"}</div></div>
             <div className="bg-white/5 rounded-xl p-3 col-span-2"><div className="text-zinc-500">Comando</div><div className="font-mono break-all">{app.startCommand}</div></div>
           </div>
+
+          {embedded && (
+            <div>
+              <div className="text-sm text-zinc-300 mb-2">App</div>
+              <iframe
+                src={app.url}
+                title={app.name}
+                className="w-full h-[60vh] rounded-2xl border border-white/10 bg-black"
+                allow="clipboard-read; clipboard-write; microphone; camera; geolocation"
+              />
+            </div>
+          )}
 
           <div>
             <div className="text-sm text-zinc-300 mb-2">Logs</div>
