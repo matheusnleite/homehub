@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { config, reloadApps } from "./config.js";
@@ -113,5 +114,14 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
       log.off("line", onLine);
     });
     return reply.hijack();
+  });
+
+  app.post("/api/system/shutdown", { preHandler: requireAuth }, async (_request, reply) => {
+    reply.send({ ok: true });
+    setTimeout(() => {
+      const cmd = process.platform === "win32" ? "shutdown" : "shutdown";
+      const args = process.platform === "win32" ? ["/s", "/t", "0"] : ["-h", "now"];
+      execFile(cmd, args, { windowsHide: true }, () => {});
+    }, 500);
   });
 }

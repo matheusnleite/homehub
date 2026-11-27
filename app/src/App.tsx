@@ -205,6 +205,7 @@ export default function App() {
   const [apps, setApps] = useState<AppView[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState<AppView | null>(null);
+  const [shutdownConfirm, setShutdownConfirm] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -258,8 +259,9 @@ export default function App() {
           <h1 className="text-[2.2rem] sm:text-[3.4rem] leading-[0.95] font-semibold tracking-[-0.05em]">HomeHub</h1>
           <p className="text-sm text-[var(--muted)] mt-3 max-w-md leading-6">Seus apps, um toque de distância.</p>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex gap-2 shrink-0 flex-wrap">
           <button onClick={load} className="px-3.5 py-2.5 rounded-2xl bg-[var(--surface)] border border-[var(--line)] text-sm text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--line-strong)]">Atualizar</button>
+          <button onClick={() => setShutdownConfirm(true)} className="px-3.5 py-2.5 rounded-2xl bg-[rgba(255,123,114,0.08)] border border-[rgba(255,123,114,0.18)] text-sm text-[var(--danger)] hover:bg-[rgba(255,123,114,0.14)]">Desligar PC</button>
           <button
             onClick={async () => { await api("/api/logout", { method: "POST" }); setAuthed(false); }}
             className="px-3.5 py-2.5 rounded-2xl bg-[var(--surface)] border border-[var(--line)] text-sm text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--line-strong)]"
@@ -292,6 +294,26 @@ export default function App() {
       </div>
 
       {selectedApp && <Detail app={selectedApp} onClose={() => setSelected(null)} onAction={load} onOpenApp={(a) => { setFullscreen(a); setSelected(null); }} />}
+
+      {shutdownConfirm && (
+        <div className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-md p-4 flex items-center justify-center" onClick={() => setShutdownConfirm(false)}>
+          <div className="w-full max-w-sm rounded-[28px] bg-[var(--surface)] border border-[var(--line)] p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="text-[11px] tracking-[0.24em] uppercase text-[var(--muted)] mb-2">Confirmação</div>
+            <h2 className="text-xl font-semibold tracking-[-0.03em]">Desligar o PC?</h2>
+            <p className="text-sm text-[var(--muted)] mt-3 leading-6">O computador vai desligar imediatamente.</p>
+            <div className="flex gap-2 mt-6">
+              <button onClick={() => setShutdownConfirm(false)} className="flex-1 px-4 py-3 rounded-2xl bg-[var(--bg)] border border-[var(--line)] text-sm">Cancelar</button>
+              <button
+                onClick={async () => {
+                  try { await api("/api/system/shutdown", { method: "POST" }); } catch {}
+                  setShutdownConfirm(false);
+                }}
+                className="flex-1 px-4 py-3 rounded-2xl bg-[rgba(255,123,114,0.16)] border border-[rgba(255,123,114,0.24)] text-[var(--danger)] font-semibold"
+              >Desligar agora</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {fullscreen && (
         <div className="fixed inset-0 z-[60] bg-[var(--bg)] flex flex-col">
